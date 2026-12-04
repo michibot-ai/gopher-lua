@@ -179,7 +179,11 @@ func (fn *LFunction) LocalName(regno, pc int) (string, bool) {
 		return "", false
 	}
 	p := fn.Proto
-	for i := 0; i < len(p.DbgLocals) && p.DbgLocals[i].StartPc < pc; i++ {
+	// StartPc is inclusive: the instruction a local's scope begins at is the first one that can
+	// see it, and a line hook is called with exactly that pc. With `<` the local that a line
+	// declares is the one name missing at the line's own first instruction, which is where a
+	// debugger looks first. PUC Lua's luaF_getlocalname uses `startpc <= pc && pc < endpc`.
+	for i := 0; i < len(p.DbgLocals) && p.DbgLocals[i].StartPc <= pc; i++ {
 		if pc < p.DbgLocals[i].EndPc {
 			regno--
 			if regno == 0 {
